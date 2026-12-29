@@ -95,6 +95,19 @@ bool check2(int i, int j, int h, int w) {
   return 0 < i && i < h && 0 < j && j < w;
 }
 
+#include <chrono>
+class Timer {
+	chrono::system_clock::time_point start_time;
+	public:
+		Timer() {
+			start_time = chrono::system_clock::now();
+		}
+		double elapsed() {
+			auto now = chrono::system_clock::now();
+			return chrono::duration_cast<chrono::microseconds>(now - start_time).count() / 1e6;
+		}
+};
+
 void solve() {
 	
 }
