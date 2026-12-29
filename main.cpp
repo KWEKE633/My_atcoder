@@ -97,8 +97,8 @@ void print(const vec<T>& a) {
 int dy[] = {0, 1, 0, -1};
 int dx[] = {1, 0, -1, 0};
 
-int dy8[] = {0, 1, 1, 1, 0, -1, -1};
-int dx8[] = {1, 1, 0, -1, -1, -1, 0};
+int dy8[8] = {-1, -1, -1, 0, 0, 1, 1, 1};
+int dx8[8] = {-1, 0, 1, -1, 1, -1, 0, 1};
 
 // int h, w;
 
@@ -472,165 +472,165 @@ struct SparseTable {
 	}
 };
 
-// struct BitVector {
-// 	int n;
-// 	vector<uint64_t> block;
-// 	vector<int> count;
+struct BitVector {
+	int n;
+	vector<uint64_t> block;
+	vector<int> count;
 
-// 	BitVector() {}
-// 	BitVector(int n) : n(n), block((n + 63) / 64 + 1, 0), count((n + 63) / 64 + 1, 0) {}
+	BitVector() {}
+	BitVector(int n) : n(n), block((n + 63) / 64 + 1, 0), count((n + 63) / 64 + 1, 0) {}
 
-// 	void set(int i) {
-// 		block[i / 64] |= (1ULL << (i % 64));
-// 	}
+	void set(int i) {
+		block[i / 64] |= (1ULL << (i % 64));
+	}
 
-// 	void build() {
-// 		for (size_t i = 0; i < block.size() - 1; ++i) {
-// 			count[i + 1] = count[i] + __builtin_popcountll(block[i]);
-// 		}
-// 	}
+	void build() {
+		for (size_t i = 0; i < block.size() - 1; ++i) {
+			count[i + 1] = count[i] + __builtin_popcountll(block[i]);
+		}
+	}
 
-// 	int rank1(int i) const {
-// 		if (i <= 0) return 0;
-// 		int b = i / 64;
-// 		uint64_t mask = (1ULL << (i % 64)) - 1;
-// 		if (i % 64 == 0) mask = 0; 
-// 		return count[b] + __builtin_popcountll(block[b] & mask);
-// 	}
+	int rank1(int i) const {
+		if (i <= 0) return 0;
+		int b = i / 64;
+		uint64_t mask = (1ULL << (i % 64)) - 1;
+		if (i % 64 == 0) mask = 0; 
+		return count[b] + __builtin_popcountll(block[b] & mask);
+	}
 
-// 	int rank0(int i) const {
-// 		return i - rank1(i);
-// 	}
-// };
+	int rank0(int i) const {
+		return i - rank1(i);
+	}
+};
 
-// template <typename T, int MAXLOG = 30>
-// struct WaveletMatrix {
-// 	int n;
-// 	vector<BitVector> mat;
-// 	vector<int> zs;
-// 	vector<vector<ll>> sum0;
+template <typename T, int MAXLOG = 30>
+struct WaveletMatrix {
+	int n;
+	vector<BitVector> mat;
+	vector<int> zs;
+	vector<vector<ll>> sum0;
 
-// 	WaveletMatrix(vector<T> v) : n(v.size()), mat(MAXLOG), zs(MAXLOG), sum0(MAXLOG) {
-// 		vector<T> l(n), r(n);
-// 		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
-// 			mat[depth] = BitVector(n);
-// 			sum0[depth].assign(n + 1, 0);
-// 			int left = 0, right = 0;
-// 			for (int i = 0; i < n; ++i) {
-// 				bool bit = (v[i] >> depth) & 1;
-// 				sum0[depth][i + 1] = sum0[depth][i];
-// 				if (!bit) {
-// 					sum0[depth][i + 1] += v[i];
-// 				}
-// 				if (bit) {
-// 					mat[depth].set(i);
-// 					r[right++] = v[i];
-// 				} else {
-// 					l[left++] = v[i];
-// 				}
-// 			}
-// 			mat[depth].build();
-// 			zs[depth] = left;
+	WaveletMatrix(vector<T> v) : n(v.size()), mat(MAXLOG), zs(MAXLOG), sum0(MAXLOG) {
+		vector<T> l(n), r(n);
+		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
+			mat[depth] = BitVector(n);
+			sum0[depth].assign(n + 1, 0);
+			int left = 0, right = 0;
+			for (int i = 0; i < n; ++i) {
+				bool bit = (v[i] >> depth) & 1;
+				sum0[depth][i + 1] = sum0[depth][i];
+				if (!bit) {
+					sum0[depth][i + 1] += v[i];
+				}
+				if (bit) {
+					mat[depth].set(i);
+					r[right++] = v[i];
+				} else {
+					l[left++] = v[i];
+				}
+			}
+			mat[depth].build();
+			zs[depth] = left;
 
-// 			for (int i = 0; i < left; ++i) v[i] = l[i];
-// 			for (int i = 0; i < right; ++i) v[left + i] = r[i];
-// 		}
-// 	}
+			for (int i = 0; i < left; ++i) v[i] = l[i];
+			for (int i = 0; i < right; ++i) v[left + i] = r[i];
+		}
+	}
 
-// 	T access(int k) const {
-// 		T res = 0;
-// 		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
-// 			bool bit = (mat[depth].rank1(k + 1) - mat[depth].rank1(k)) > 0;
-// 			res |= (T(bit) << depth);
-// 			if (bit) {
-// 				k = zs[depth] + mat[depth].rank1(k);
-// 			} else {
-// 				k = mat[depth].rank0(k);
-// 			}
-// 		}
-// 		return res;
-// 	}
+	T access(int k) const {
+		T res = 0;
+		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
+			bool bit = (mat[depth].rank1(k + 1) - mat[depth].rank1(k)) > 0;
+			res |= (T(bit) << depth);
+			if (bit) {
+				k = zs[depth] + mat[depth].rank1(k);
+			} else {
+				k = mat[depth].rank0(k);
+			}
+		}
+		return res;
+	}
 
-// 	// [l, r) の k 番目に小さい値
-// 	T kth_smallest(int l, int r, int k) const {
-// 		T res = 0;
-// 		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
-// 			int cnt0 = mat[depth].rank0(r) - mat[depth].rank0(l);
-// 			if (k < cnt0) {
-// 				l = mat[depth].rank0(l);
-// 				r = mat[depth].rank0(r);
-// 			} else {
-// 				res |= (T(1) << depth);
-// 				k -= cnt0;
-// 				l = zs[depth] + mat[depth].rank1(l);
-// 				r = zs[depth] + mat[depth].rank1(r);
-// 			}
-// 		}
-// 		return res;
-// 	}
+	// [l, r) の k 番目に小さい値
+	T kth_smallest(int l, int r, int k) const {
+		T res = 0;
+		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
+			int cnt0 = mat[depth].rank0(r) - mat[depth].rank0(l);
+			if (k < cnt0) {
+				l = mat[depth].rank0(l);
+				r = mat[depth].rank0(r);
+			} else {
+				res |= (T(1) << depth);
+				k -= cnt0;
+				l = zs[depth] + mat[depth].rank1(l);
+				r = zs[depth] + mat[depth].rank1(r);
+			}
+		}
+		return res;
+	}
 
-// 	// [l, r) の k 番目に大きい値
-// 	T kth_largest(int l, int r, int k) const {
-// 		return kth_smallest(l, r, r - l - k - 1);
-// 	}
+	// [l, r) の k 番目に大きい値
+	T kth_largest(int l, int r, int k) const {
+		return kth_smallest(l, r, r - l - k - 1);
+	}
 
-// 	// [l, r) に含まれる upper 未満の要素数
-// 	int range_freq(int l, int r, T upper) const {
-// 		int res = 0;
-// 		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
-// 			bool bit = (upper >> depth) & 1;
-// 			int cnt0 = mat[depth].rank0(r) - mat[depth].rank0(l);
-// 			if (bit) {
-// 				res += cnt0;
-// 				l = zs[depth] + mat[depth].rank1(l);
-// 				r = zs[depth] + mat[depth].rank1(r);
-// 			} else {
-// 				l = mat[depth].rank0(l);
-// 				r = mat[depth].rank0(r);
-// 			}
-// 		}
-// 		return res;
-// 	}
+	// [l, r) に含まれる upper 未満の要素数
+	int range_freq(int l, int r, T upper) const {
+		int res = 0;
+		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
+			bool bit = (upper >> depth) & 1;
+			int cnt0 = mat[depth].rank0(r) - mat[depth].rank0(l);
+			if (bit) {
+				res += cnt0;
+				l = zs[depth] + mat[depth].rank1(l);
+				r = zs[depth] + mat[depth].rank1(r);
+			} else {
+				l = mat[depth].rank0(l);
+				r = mat[depth].rank0(r);
+			}
+		}
+		return res;
+	}
 
-// 	// [l, r) に含まれる [lower, upper) の要素数
-// 	int range_freq(int l, int r, T lower, T upper) const {
-// 		return range_freq(l, r, upper) - range_freq(l, r, lower);
-// 	}
+	// [l, r) に含まれる [lower, upper) の要素数
+	int range_freq(int l, int r, T lower, T upper) const {
+		return range_freq(l, r, upper) - range_freq(l, r, lower);
+	}
 
-// 	// [l, r) で upper 未満の最大値
-// 	T prev_value(int l, int r, T upper) const {
-// 		int cnt = range_freq(l, r, upper);
-// 		if (cnt == 0) return -1; 
-// 		return kth_smallest(l, r, cnt - 1);
-// 	}
+	// [l, r) で upper 未満の最大値
+	T prev_value(int l, int r, T upper) const {
+		int cnt = range_freq(l, r, upper);
+		if (cnt == 0) return -1; 
+		return kth_smallest(l, r, cnt - 1);
+	}
 
-// 	// [l, r) で lower 以上の最小値
-// 	T next_value(int l, int r, T lower) const {
-// 		int cnt = range_freq(l, r, lower);
-// 		if (cnt == r - l) return -1;
-// 		return kth_smallest(l, r, cnt);
-// 	}
+	// [l, r) で lower 以上の最小値
+	T next_value(int l, int r, T lower) const {
+		int cnt = range_freq(l, r, lower);
+		if (cnt == r - l) return -1;
+		return kth_smallest(l, r, cnt);
+	}
 
-// 	ll range_sum(int l, int r, T upper) const {
-// 		ll res = 0;
-// 		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
-// 			if (l >= r) break;			
-// 			bool bit = (upper >> depth) & 1;
-// 			int cnt0_l = mat[depth].rank0(l);
-// 			int cnt0_r = mat[depth].rank0(r);
+	ll range_sum(int l, int r, T upper) const {
+		ll res = 0;
+		for (int depth = MAXLOG - 1; depth >= 0; --depth) {
+			if (l >= r) break;			
+			bool bit = (upper >> depth) & 1;
+			int cnt0_l = mat[depth].rank0(l);
+			int cnt0_r = mat[depth].rank0(r);
 			
-// 			if (bit) {
-// 				res += sum0[depth][r] - sum0[depth][l];
-// 				l = zs[depth] + (l - cnt0_l);
-// 				r = zs[depth] + (r - cnt0_r);
-// 			} else {
-// 				l = cnt0_l;
-// 				r = cnt0_r;
-// 			}
-// 		}
-// 		return res;
-// 	}
-// };
+			if (bit) {
+				res += sum0[depth][r] - sum0[depth][l];
+				l = zs[depth] + (l - cnt0_l);
+				r = zs[depth] + (r - cnt0_r);
+			} else {
+				l = cnt0_l;
+				r = cnt0_r;
+			}
+		}
+		return res;
+	}
+};
 
 vec<ll> prime(ll n) {
 	vec<bool> is_prime(n + 1, true);
@@ -974,11 +974,9 @@ vec<ll> prime(ll n) {
 // };
 
 // S op(S l, S r) {
-// 	return {l.sum + r.sum, l.len + r.len};
 // }
 
 // S e() {
-// 	return {0, 0};
 // }
 
 // S mapping(F f, S x) {

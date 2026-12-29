@@ -1,1 +1,9 @@
+# atcoder
 atcoder/
+
+# mac
+.DS_Store
+
+# file
+./a.out
+*.o
